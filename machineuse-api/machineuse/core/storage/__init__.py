@@ -81,6 +81,32 @@ from .base import (
     NodeRegistrationError,
 )
 
+
+
+class StorageProviderFactory:
+    """Factory for creating storage provider instances."""
+
+    _providers = {}
+
+    @classmethod
+    def register_provider(cls, name: str, provider_class: type):
+        """Register a storage provider class."""
+        cls._providers[name] = provider_class
+
+    @classmethod
+    def create_provider(cls, provider_type: str, **kwargs):
+        """Create a storage provider instance."""
+        if provider_type not in cls._providers:
+            raise ValueError(f"Unknown storage provider type: {provider_type}")
+        provider_class = cls._providers[provider_type]
+        return provider_class(**kwargs)
+
+    @classmethod
+    def list_providers(cls):
+        """List available provider types."""
+        return list(cls._providers.keys())
+
+
 __all__ = [
     # Data classes
     "InstanceStatus",
@@ -96,6 +122,7 @@ __all__ = [
     "DistributedStorageProvider",
     "AnalyticsProvider",
     "StorageFactory",
+    "StorageProviderFactory",
     # Exceptions
     "StorageError",
     "InstanceNotFoundError",
