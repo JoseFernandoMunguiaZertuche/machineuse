@@ -335,6 +335,10 @@ class MachineUseConfig:
         """Check if this node is a worker node."""
         return self.deployment_mode == DeploymentMode.WORKER_NODE
 
+    @staticmethod
+    def _is_postgres_dsn(value: str) -> bool:
+        return bool(value) and (value.startswith("postgresql://") or value.startswith("postgres://"))
+
     def validate(self) -> list:
         """Validate configuration and return list of errors."""
         errors = []
@@ -344,8 +348,10 @@ class MachineUseConfig:
             errors.append("node_id is required for distributed deployment modes")
 
         # Validate storage configuration
-        if self.storage.backend == StorageBackend.POSTGRESQL and not self.storage.connection_string.startswith("postgresql://"):
+        if self.storage.backend == StorageBackend.POSTGRESQL and not self._is_postgres_dsn(self.storage.connection_string):
             errors.append("PostgreSQL backend requires valid connection string")
+        if self.analytics.backend == AnalyticsBackend.POSTGRESQL and not self._is_postgres_dsn(self.analytics.connection_string):
+            errors.append("PostgreSQL analytics backend requires valid connection string")
 
         # Validate messaging configuration
         if not self.messaging.control_plane_address:
