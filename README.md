@@ -81,15 +81,9 @@ from machineuse.client import ClusterManager
 client = ClusterManager("tcp://control-plane:5000")
 
 # Create instance with scheduling
-instance = client.create_instance(
-    image="ubuntu:22.04",
-    config={"memory_gb": 4, "cpu_cores": 2}
-)
-print(f"Instance {instance.id} scheduled on {instance.node_id}")
-
-# Monitor cluster
-status = client.get_cluster_status()
-print(f"Cluster utilization: {status['utilization']}%")
+instance = client.create_instance()
+print(f"Created: {instance.id}")
+print(f"Health: {client.health_check()}")
 ```
 
 ### CLI

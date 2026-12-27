@@ -98,10 +98,7 @@ from machineuse.client import ClusterManager
 client = ClusterManager("http://localhost:8000")
 
 # Create an instance
-instance = client.create_instance(
-    image="ubuntu:22.04",
-    config={"memory_gb": 2, "cpu_cores": 2}
-)
+instance = client.create_instance()
 print(f"Created: {instance.id}")
 
 # List all instances
