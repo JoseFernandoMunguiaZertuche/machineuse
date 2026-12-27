@@ -12,9 +12,24 @@ logger = logging.getLogger(__name__)
 class LoadBalancer:
     """Intelligent load balancer for container placement."""
 
-    def __init__(self, storage_provider: DistributedStorageProvider):
+    def __init__(
+        self,
+        storage_provider: DistributedStorageProvider,
+        scheduling: Any = None,
+        worker_timeout: int = 120,
+    ):
+        from ..core.config import SchedulingConfig
+
+        scheduling = scheduling or SchedulingConfig()
         self.storage_provider = storage_provider
-        self.weights = {"cpu": 0.3, "memory": 0.4, "disk": 0.2, "network": 0.1}
+        self.scheduling = scheduling
+        self.worker_timeout = worker_timeout
+        self.weights = {
+            "cpu": scheduling.cpu_weight,
+            "memory": scheduling.memory_weight,
+            "disk": scheduling.disk_weight,
+            "network": scheduling.network_weight,
+        }
 
     async def select_best_node(
         self, requirements: Dict[str, Any], excluded_nodes: Optional[List[str]] = None
@@ -116,9 +131,10 @@ class LoadBalancer:
 
             for node_id, data in node_loads.items():
                 utilization = data["load"]["utilization"]
-                if utilization > avg_utilization + 20:  # 20% above average
+                threshold = self.scheduling.rebalance_threshold
+                if utilization > avg_utilization + threshold:
                     overloaded_nodes.append((node_id, data))
-                elif utilization < avg_utilization - 20:  # 20% below average
+                elif utilization < avg_utilization - threshold:
                     underloaded_nodes.append((node_id, data))
 
             # Generate migration suggestions
@@ -192,8 +208,7 @@ class LoadBalancer:
         if not node.last_heartbeat:
             return False
 
-        # Consider node responsive if heartbeat is within 2 minutes
-        cutoff = datetime.now() - timedelta(minutes=2)
+        cutoff = datetime.now() - timedelta(seconds=self.worker_timeout)
         return node.last_heartbeat > cutoff
 
     async def _calculate_node_score(self, node: NodeData, requirements: Dict[str, Any]) -> float:
