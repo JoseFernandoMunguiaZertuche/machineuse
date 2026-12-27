@@ -263,6 +263,9 @@ class LoadBalancer:
         """Check if node meets the minimum requirements."""
         try:
             capabilities = node.capabilities
+            max_instances = capabilities.get("max_instances", 10)
+            if node.instance_count >= max_instances:
+                return False
 
             # Check CPU requirements
             if "cpu_cores" in requirements:
