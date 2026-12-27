@@ -116,6 +116,10 @@ class APIConfig:
 
 
 @dataclass
+class ConfigError(Exception):
+    """Raised when a configuration file is missing or invalid."""
+
+
 class MachineUseConfig:
     """Complete configuration for Machineuse system."""
     deployment_mode: DeploymentMode = DeploymentMode.SINGLE_NODE
@@ -141,37 +145,50 @@ class MachineUseConfig:
         config_path = Path(config_path)
 
         if not config_path.exists():
-            logger.warning(f"Config file {config_path} not found, using defaults")
-            return cls()
+            raise ConfigError(f"Config file not found: {config_path}")
 
         try:
             with open(config_path, 'r') as f:
                 data = json.load(f)
+        except json.JSONDecodeError as e:
+            raise ConfigError(
+                f"Invalid JSON in {config_path} (line {e.lineno}, column {e.colno}): {e.msg}"
+            ) from e
+        except OSError as e:
+            raise ConfigError(f"Could not read config file {config_path}: {e}") from e
 
-            # Convert nested dictionaries to dataclass instances
-            config = cls()
+        if not isinstance(data, dict):
+            raise ConfigError(f"Config file {config_path} must contain a JSON object")
 
-            # Update top-level fields
-            for key, value in data.items():
-                if hasattr(config, key) and not isinstance(getattr(config, key), (StorageConfig, AnalyticsConfig, MessagingConfig, ContainerConfig, SchedulingConfig, MonitoringConfig, APIConfig)):
-                    setattr(config, key, value)
+        config = cls()
+        known_top = {
+            name for name in cls.__dataclass_fields__
+            if not isinstance(getattr(config, name), (StorageConfig, AnalyticsConfig, MessagingConfig, ContainerConfig, SchedulingConfig, MonitoringConfig, APIConfig))
+        }
+        for key, value in data.items():
+            if key not in known_top:
+                raise ConfigError(f"Unknown configuration key in {config_path}: {key}")
+            if key == "deployment_mode":
+                try:
+                    config.deployment_mode = DeploymentMode(value)
+                except ValueError as e:
+                    raise ConfigError(
+                        f"Invalid deployment_mode {value!r} in {config_path}"
+                    ) from e
+            else:
+                setattr(config, key, value)
 
-            # Handle enum conversions and update nested configurations
-            if 'deployment_mode' in data:
-                config.deployment_mode = DeploymentMode(data['deployment_mode'])
-
+        try:
             if 'storage' in data:
                 storage_data = data['storage'].copy()
                 if 'backend' in storage_data:
                     storage_data['backend'] = StorageBackend(storage_data['backend'])
                 config.storage = StorageConfig(**storage_data)
-
             if 'analytics' in data:
                 analytics_data = data['analytics'].copy()
                 if 'backend' in analytics_data:
                     analytics_data['backend'] = AnalyticsBackend(analytics_data['backend'])
                 config.analytics = AnalyticsConfig(**analytics_data)
-
             if 'messaging' in data:
                 config.messaging = MessagingConfig(**data['messaging'])
             if 'containers' in data:
@@ -182,14 +199,12 @@ class MachineUseConfig:
                 config.monitoring = MonitoringConfig(**data['monitoring'])
             if 'api' in data:
                 config.api = APIConfig(**data['api'])
+        except (TypeError, ValueError) as e:
+            raise ConfigError(f"Invalid configuration in {config_path}: {e}") from e
 
-            config.config_file = str(config_path)
-            logger.info(f"Loaded configuration from {config_path}")
-            return config
-
-        except Exception as e:
-            logger.error(f"Failed to load config from {config_path}: {e}")
-            return cls()
+        config.config_file = str(config_path)
+        logger.info(f"Loaded configuration from {config_path}")
+        return config
 
     @classmethod
     def from_env(cls) -> "MachineUseConfig":
