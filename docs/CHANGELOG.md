@@ -2,6 +2,9 @@
 
 ## [Unreleased] - 2025-09-22
 
+### Fixed
+- fastqueue is an optional extra; queue integration tests skip when it is not installed.
+
 ### Major Features Added
 
 #### 🎯 **Load Monitoring & Intelligent Scaling**

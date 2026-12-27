@@ -31,6 +31,9 @@ pynng = "^0.8.0"
 # Database connectors
 asyncpg = "^0.29.0"
 
+[tool.poetry.extras]
+queue = ["fastqueue"]
+
 [tool.poetry.group.dev.dependencies]
 pytest = "^8.3.2"
 pytest-asyncio = "^0.23.7"

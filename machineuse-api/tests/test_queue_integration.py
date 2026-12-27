@@ -2,6 +2,8 @@
 
 import pytest
 import asyncio
+
+pytest.importorskip("fastqueue")
 import tempfile
 from unittest.mock import AsyncMock, MagicMock, patch
 from pathlib import Path

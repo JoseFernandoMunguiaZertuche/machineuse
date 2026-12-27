@@ -1,4 +1,6 @@
-# FastQueue Integration for Machineuse v2.0
+# FastQueue Integration
+
+Install the optional queue extra: `poetry install -E queue` (fastqueue is optional). for Machineuse v2.0
 
 ## 🎯 Overview
 
