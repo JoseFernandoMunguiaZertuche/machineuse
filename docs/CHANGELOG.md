@@ -2,6 +2,9 @@
 
 ## [Unreleased] - 2025-09-22
 
+### Added
+- Added SECURITY.md with a private vulnerability reporting route.
+
 ### Major Features Added
 
 #### 🎯 **Load Monitoring & Intelligent Scaling**

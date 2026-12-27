@@ -218,3 +218,6 @@ MIT License — see [LICENSE](LICENSE) for details.
   <a href="https://github.com/dotcommoners/machineuse/issues">Issues</a> •
   <a href="https://www.dotcommoners.com">dotcommoners</a>
 </p>
+
+
+See [SECURITY.md](SECURITY.md) for how to report vulnerabilities privately.

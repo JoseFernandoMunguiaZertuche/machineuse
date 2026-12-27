@@ -131,3 +131,6 @@ machineuse/
 - Check existing documentation in `docs/` and `documentation/`
 
 Thank you for contributing!
+
+
+See [SECURITY.md](SECURITY.md) for how to report vulnerabilities privately.
